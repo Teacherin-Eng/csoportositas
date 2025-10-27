@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+$('#input').value = sample.join('\n'); updateCount(); flash('Mintaadatok betöltve.');
+});
+$('#btnSortAZ').addEventListener('click', ()=>{
+const names = parseNames($('#input').value).sort((a,b)=>a.localeCompare(b,'hu'));
+$('#input').value = names.join('\n'); updateCount();
+});
+$('#btnUnique').addEventListener('click', ()=>{
+const names = parseNames($('#input').value);
+$('#input').value = names.join('\n'); updateCount(); flash('Duplumok eltávolítva.');
+});
+
+
+$('#btnShuffle').addEventListener('click', ()=>{
+const names = updateCount();
+const order = shuffle(names);
+renderOrder(order); $('#groupsWrap').innerHTML=''; $('#randomPick').textContent='';
+flash('Véletlen sorrend kész.');
+// store last result for export
+window.__lastOrder = order; window.__lastGroups = [];
+});
+
+
+$('#btnMakeGroups').addEventListener('click', ()=>{
+const names = updateCount();
+const gnum = parseInt($('#groups').value, 10) || 0;
+const gsize = parseInt($('#gsize').value, 10) || 0;
+const gs = makeGroups(names, gnum, gsize);
+if(gs.length){
+renderGroups(gs); $('#order').innerHTML=''; $('#randomPick').textContent='';
+flash('Csoportok elkészültek.');
+window.__lastOrder = []; window.__lastGroups = gs;
+}
+});
+
+
+$('#btnPick').addEventListener('click', ()=>{
+const names = updateCount();
+$('#order').innerHTML=''; $('#groupsWrap').innerHTML='';
+pickOne(names);
+window.__lastOrder = []; window.__lastGroups = [];
+});
+
+
+$('#btnCopy').addEventListener('click', ()=>{
+let text = '';
+if(window.__lastOrder?.length){
+text += 'Véletlen sorrend:\n' + window.__lastOrder.map((n,i)=>`${i+1}. ${n}`).join('\n');
+} else if(window.__lastGroups?.length){
+text += 'Csoportok:\n' + window.__lastGroups.map((g,gi)=>`Csoport ${gi+1}:\n` + g.map((n,i)=>` ${i+1}. ${n}`).join('\n')).join('\n\n');
+} else if($('#randomPick').textContent){
+text += 'Kisorsolt diák: ' + $('#randomPick').textContent.replace('🎉 ','');
+} else {
+text = 'Nincs másolható eredmény.';
+}
+copyText(text);
+});
+
+
+$('#btnExport').addEventListener('click', ()=>{
+const data = toJSONResult(window.__lastOrder||[], window.__lastGroups||[]);
+const blob = new Blob([data], {type:'application/json'});
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = 'eredmeny.json';
+a.click();
+URL.revokeObjectURL(a.href);
+flash('Exportálva JSON-ként.');
+});
+
+
+// init
+loadFromLocal();
+updateCount();
+</script>
+</body>
+</html>
